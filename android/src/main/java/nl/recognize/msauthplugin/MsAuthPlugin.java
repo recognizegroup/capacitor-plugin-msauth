@@ -17,7 +17,11 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Iterator;
+import java.util.ArrayList;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -72,7 +76,24 @@ public class MsAuthPlugin extends Plugin {
                 }
             }
 
-            this.acquireToken(context, call.getArray("scopes").toList(), prompt, tokenResult -> {
+            Map<String, String> extraQueryParameters = null;
+            if (call.hasOption("extraQueryParameters")) {
+                try {
+                    JSObject extraParams = call.getObject("extraQueryParameters");
+                    if (extraParams != null) {
+                        extraQueryParameters = new HashMap<>();
+                        Iterator<String> keys = extraParams.keys();
+                        while (keys.hasNext()) {
+                            String key = keys.next();
+                            extraQueryParameters.put(key, extraParams.getString(key));
+                        }
+                    }
+                } catch (Exception ex) {
+                    Logger.warn("Failed to parse extraQueryParameters: " + ex.getMessage());
+                }
+            }
+
+            this.acquireToken(context, call.getArray("scopes").toList(), prompt, extraQueryParameters, tokenResult -> {
                     if (tokenResult != null) {
                         JSObject result = new JSObject();
                         result.put("accessToken", tokenResult.getAccessToken());
@@ -138,6 +159,7 @@ public class MsAuthPlugin extends Plugin {
         ISingleAccountPublicClientApplication context,
         List<String> scopes,
         Prompt prompt,
+        Map<String, String> extraQueryParameters,
         final TokenResultCallback callback
     ) throws MsalException, InterruptedException {
         String authority = getAuthorityUrl(context);
@@ -200,6 +222,12 @@ public class MsAuthPlugin extends Plugin {
                     }
                 }
             );
+
+        if (extraQueryParameters != null && !extraQueryParameters.isEmpty()) {
+            params.withAuthorizationQueryStringParameters(
+                new ArrayList<>(extraQueryParameters.entrySet())
+            );
+        }
 
         if (result.getCurrentAccount() != null) {
             // Set loginHint otherwise MSAL throws an exception because of mismatched account
