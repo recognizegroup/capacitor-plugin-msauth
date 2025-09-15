@@ -34,6 +34,16 @@ public class MsAuthPlugin: CAPPlugin {
             }
         }
 
+        var extraQueryParameters: [String: String]? = nil
+        if let extraParams = call.getObject("extraQueryParameters") {
+            extraQueryParameters = [:]
+            for (key, value) in extraParams {
+                if let stringValue = value as? String {
+                    extraQueryParameters?[key] = stringValue
+                }
+            }
+        }
+
         let completion: (MSALResult?) -> Void = { msalResult in
             guard let result = msalResult else {
                 call.reject("Unable to obtain access token")
@@ -49,11 +59,11 @@ public class MsAuthPlugin: CAPPlugin {
 
         loadCurrentAccount(applicationContext: context) { (account) in
             guard let currentAccount = account else {
-                self.acquireTokenInteractively(applicationContext: context, scopes: scopes, promptType: promptType, completion: completion)
+                self.acquireTokenInteractively(applicationContext: context, scopes: scopes, promptType: promptType, extraQueryParameters: extraQueryParameters, completion: completion)
                 return
             }
 
-            self.acquireTokenSilently(applicationContext: context, scopes: scopes, account: currentAccount, completion: completion)
+            self.acquireTokenSilently(applicationContext: context, scopes: scopes, account: currentAccount, extraQueryParameters: extraQueryParameters, completion: completion)
         }
     }
 
@@ -93,7 +103,7 @@ public class MsAuthPlugin: CAPPlugin {
             }
         }
     }
-    
+
     @objc func logoutAll(_ call: CAPPluginCall) {
         guard let context = createContextFromPluginCall(call) else {
             call.reject("Unable to create context, check logs")
@@ -108,23 +118,23 @@ public class MsAuthPlugin: CAPPlugin {
         do {
             let accounts = try context.allAccounts()
             var completed = 0
-            
+
             accounts.forEach {
                 let wvParameters = MSALWebviewParameters(authPresentationViewController: bridgeViewController)
                 let signoutParameters = MSALSignoutParameters(webviewParameters: wvParameters)
                 signoutParameters.signoutFromBrowser = false // set this to true if you also want to signout from browser or webview
-                
+
                 context.signout(with: $0, signoutParameters: signoutParameters, completionBlock: {(_, error) in
                     completed += 1
 
                     if let error = error {
                         print("Unable to logout: \(error)")
-                        
+
                         call.reject("Unable to logout")
-                        
+
                         return
                     }
-                    
+
                     if completed == accounts.count {
                         call.resolve()
                     }
@@ -212,7 +222,7 @@ public class MsAuthPlugin: CAPPlugin {
                         for tenant in tenants {
                             if let tenantId = tenant.tenantId {
                                 // Find first account where authority url matches tenant id
-                                if authorityUrl.absoluteString.contains(tenantId) { 
+                                if authorityUrl.absoluteString.contains(tenantId) {
                                     completion(account)
                                     return
                                 }
@@ -249,7 +259,7 @@ public class MsAuthPlugin: CAPPlugin {
 
     }
 
-    func acquireTokenInteractively(applicationContext: MSALPublicClientApplication, scopes: [String], promptType: MSALPromptType, completion: @escaping (MSALResult?) -> Void) {
+    func acquireTokenInteractively(applicationContext: MSALPublicClientApplication, scopes: [String], promptType: MSALPromptType, extraQueryParameters: [String: String]? = nil, completion: @escaping (MSALResult?) -> Void) {
         guard let bridgeViewController = bridge?.viewController else {
             print("Unable to get Capacitor bridge.viewController")
 
@@ -261,6 +271,10 @@ public class MsAuthPlugin: CAPPlugin {
         let parameters = MSALInteractiveTokenParameters(scopes: scopes, webviewParameters: wvParameters)
 
         parameters.promptType = promptType
+
+        if let extraQueryParameters = extraQueryParameters, !extraQueryParameters.isEmpty {
+            parameters.extraQueryParameters = extraQueryParameters
+        }
 
         applicationContext.acquireToken(with: parameters) { (result, error) in
             if let error = error {
@@ -281,7 +295,7 @@ public class MsAuthPlugin: CAPPlugin {
         }
     }
 
-    func acquireTokenSilently(applicationContext: MSALPublicClientApplication, scopes: [String], account: MSALAccount, completion: @escaping (MSALResult?) -> Void) {
+    func acquireTokenSilently(applicationContext: MSALPublicClientApplication, scopes: [String], account: MSALAccount, extraQueryParameters: [String: String]? = nil, completion: @escaping (MSALResult?) -> Void) {
         let parameters = MSALSilentTokenParameters(scopes: scopes, account: account)
 
         applicationContext.acquireTokenSilent(with: parameters) { (result, error) in
@@ -293,7 +307,7 @@ public class MsAuthPlugin: CAPPlugin {
 
                     if nsError.code == MSALError.interactionRequired.rawValue {
                         DispatchQueue.main.async {
-                            self.acquireTokenInteractively(applicationContext: applicationContext, scopes: scopes, promptType: .selectAccount, completion: completion)
+                            self.acquireTokenInteractively(applicationContext: applicationContext, scopes: scopes, promptType: .selectAccount, extraQueryParameters: extraQueryParameters, completion: completion)
                         }
                         return
                     }

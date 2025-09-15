@@ -1,5 +1,5 @@
 # Capacitor Plugin MS auth
-This plugin contains an implementation of MSAL for Capacitor. 
+This plugin contains an implementation of MSAL for Capacitor.
 
 ## Installation
 * `yarn add @recognizebv/capacitor-plugin-msauth`
@@ -83,6 +83,7 @@ const result = await MsAuthPlugin.login({
     keyHash: '<Android only, the key hash as obtained above>',
     authorityType: '<AAD/B2C/CIAM>',
     authorityUrl: '<To sign the user into a specific CIAM tenant, configure with a specific authority. For example: https://xxx.ciamlogin.com/dddd5555-eeee-6666-ffff-00001111aaaa>',
+    extraQueryParameters: { 'ui_locales': 'el' }
 });
 
 const accessToken = result.accessToken;

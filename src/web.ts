@@ -25,7 +25,7 @@ export class MsAuth extends WebPlugin implements MsAuthPlugin {
 
     try {
       return await this.acquireTokenSilently(context, options.scopes).catch(() =>
-        this.acquireTokenInteractively(context, options.scopes),
+        this.acquireTokenInteractively(context, options),
       );
     } catch (error) {
       console.error('MSAL: Error occurred while logging in', error);
@@ -69,13 +69,14 @@ export class MsAuth extends WebPlugin implements MsAuthPlugin {
     return window.location.href.split(/[?#]/)[0];
   }
 
-  private async acquireTokenInteractively(context: PublicClientApplication, scopes: string[]): Promise<AuthResult> {
+  private async acquireTokenInteractively(context: PublicClientApplication, options: WebLoginOptions): Promise<AuthResult> {
     const { accessToken, idToken } = await context.acquireTokenPopup({
-      scopes,
+      scopes: options.scopes,
       prompt: 'select_account',
+      extraQueryParameters: options.extraQueryParameters,
     });
 
-    return { accessToken, idToken, scopes };
+    return { accessToken, idToken, scopes: options.scopes };
   }
 
   private async acquireTokenSilently(context: PublicClientApplication, scopes: string[]): Promise<AuthResult> {
