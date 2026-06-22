@@ -72,17 +72,20 @@ public class MsAuthPlugin extends Plugin {
                 }
             }
 
-            this.acquireToken(context, call.getArray("scopes").toList(), prompt, tokenResult -> {
-                    if (tokenResult != null) {
+            this.acquireToken(context, call.getArray("scopes").toList(), prompt, new TokenResultCallback() {
+                    @Override
+                    public void tokenReceived(TokenResult tokenResult) {
                         JSObject result = new JSObject();
                         result.put("accessToken", tokenResult.getAccessToken());
                         result.put("idToken", tokenResult.getIdToken());
                         JSONArray scopes = new JSONArray(Arrays.asList(tokenResult.getScopes()));
                         result.put("scopes", scopes);
-
                         call.resolve(result);
-                    } else {
-                        call.reject("Unable to obtain access token");
+                    }
+
+                    @Override
+                    public void tokenFailed(String message) {
+                        call.reject(message);
                     }
                 });
         } catch (Exception ex) {
@@ -178,7 +181,7 @@ public class MsAuthPlugin extends Plugin {
                     @Override
                     public void onCancel() {
                         Logger.info("Login cancelled");
-                        callback.tokenReceived(null);
+                        callback.tokenFailed("Login was cancelled by the user");
                     }
 
                     @Override
@@ -196,7 +199,8 @@ public class MsAuthPlugin extends Plugin {
                     @Override
                     public void onError(MsalException ex) {
                         Logger.error("Unable to acquire token interactively", ex);
-                        callback.tokenReceived(null);
+                        String message = ex.getMessage() != null ? ex.getMessage() : "Unable to acquire token";
+                        callback.tokenFailed(message);
                     }
                 }
             );

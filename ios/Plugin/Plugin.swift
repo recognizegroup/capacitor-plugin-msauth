@@ -34,9 +34,16 @@ public class MsAuthPlugin: CAPPlugin {
             }
         }
 
-        let completion: (MSALResult?) -> Void = { msalResult in
+        let completion: (MSALResult?, Error?) -> Void = { msalResult, error in
             guard let result = msalResult else {
-                call.reject("Unable to obtain access token")
+                let message: String
+                if let nsError = error as NSError? {
+                    message = nsError.userInfo[MSALErrorDescriptionKey] as? String
+                        ?? nsError.localizedDescription
+                } else {
+                    message = "Unable to obtain access token"
+                }
+                call.reject(message)
                 return
             }
 
@@ -249,11 +256,11 @@ public class MsAuthPlugin: CAPPlugin {
 
     }
 
-    func acquireTokenInteractively(applicationContext: MSALPublicClientApplication, scopes: [String], promptType: MSALPromptType, completion: @escaping (MSALResult?) -> Void) {
+    func acquireTokenInteractively(applicationContext: MSALPublicClientApplication, scopes: [String], promptType: MSALPromptType, completion: @escaping (MSALResult?, Error?) -> Void) {
         guard let bridgeViewController = bridge?.viewController else {
             print("Unable to get Capacitor bridge.viewController")
 
-            completion(nil)
+            completion(nil, nil)
             return
         }
 
@@ -266,22 +273,22 @@ public class MsAuthPlugin: CAPPlugin {
             if let error = error {
                 print("Token could not be acquired: \(error)")
 
-                completion(nil)
+                completion(nil, error)
                 return
             }
 
             guard let result = result else {
                 print("Empty result found.")
 
-                completion(nil)
+                completion(nil, nil)
                 return
             }
 
-            completion(result)
+            completion(result, nil)
         }
     }
 
-    func acquireTokenSilently(applicationContext: MSALPublicClientApplication, scopes: [String], account: MSALAccount, completion: @escaping (MSALResult?) -> Void) {
+    func acquireTokenSilently(applicationContext: MSALPublicClientApplication, scopes: [String], account: MSALAccount, completion: @escaping (MSALResult?, Error?) -> Void) {
         let parameters = MSALSilentTokenParameters(scopes: scopes, account: account)
 
         applicationContext.acquireTokenSilent(with: parameters) { (result, error) in
@@ -301,7 +308,7 @@ public class MsAuthPlugin: CAPPlugin {
 
                 print("Unable to acquire token silently: \(error)")
 
-                completion(nil)
+                completion(nil, error)
 
                 return
             }
@@ -309,11 +316,11 @@ public class MsAuthPlugin: CAPPlugin {
             guard let result = result else {
                 print("Empty result found.")
 
-                completion(nil)
+                completion(nil, nil)
                 return
             }
 
-            completion(result)
+            completion(result, nil)
         }
     }
 
