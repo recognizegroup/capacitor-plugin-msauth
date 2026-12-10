@@ -7,10 +7,18 @@ import MSAL
  * here: https://capacitorjs.com/docs/plugins/ios
  */
 @objc(MsAuthPlugin)
-public class MsAuthPlugin: CAPPlugin {
+public class MsAuthPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MsAuthPlugin"
+    public let jsName = "MsAuthPlugin"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "logoutAll", returnType: CAPPluginReturnPromise)
+    ]
+
     @objc func login(_ call: CAPPluginCall) {
+        // createContextFromPluginCall already rejects the call on failure
         guard let context = createContextFromPluginCall(call) else {
-            call.reject("Unable to create context, check logs")
             return
         }
 
@@ -58,8 +66,8 @@ public class MsAuthPlugin: CAPPlugin {
     }
 
     @objc func logout(_ call: CAPPluginCall) {
+        // createContextFromPluginCall already rejects the call on failure
         guard let context = createContextFromPluginCall(call) else {
-            call.reject("Unable to create context, check logs")
             return
         }
 
@@ -95,8 +103,8 @@ public class MsAuthPlugin: CAPPlugin {
     }
     
     @objc func logoutAll(_ call: CAPPluginCall) {
+        // createContextFromPluginCall already rejects the call on failure
         guard let context = createContextFromPluginCall(call) else {
-            call.reject("Unable to create context, check logs")
             return
         }
 
@@ -108,7 +116,13 @@ public class MsAuthPlugin: CAPPlugin {
         do {
             let accounts = try context.allAccounts()
             var completed = 0
-            
+            var failed = false
+
+            if accounts.isEmpty {
+                call.resolve()
+                return
+            }
+
             accounts.forEach {
                 let wvParameters = MSALWebviewParameters(authPresentationViewController: bridgeViewController)
                 let signoutParameters = MSALSignoutParameters(webviewParameters: wvParameters)
@@ -119,13 +133,16 @@ public class MsAuthPlugin: CAPPlugin {
 
                     if let error = error {
                         print("Unable to logout: \(error)")
-                        
-                        call.reject("Unable to logout")
-                        
+
+                        if !failed {
+                            failed = true
+                            call.reject("Unable to logout")
+                        }
+
                         return
                     }
-                    
-                    if completed == accounts.count {
+
+                    if completed == accounts.count && !failed {
                         call.resolve()
                     }
                 })

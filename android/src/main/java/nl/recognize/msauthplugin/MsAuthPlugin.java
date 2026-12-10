@@ -49,7 +49,7 @@ public class MsAuthPlugin extends Plugin {
             }
 
             Prompt prompt = Prompt.SELECT_ACCOUNT;
-            if (call.hasOption("prompt")) {
+            if (call.getString("prompt") != null) {
                 switch (call.getString("prompt").toLowerCase()) {
                     case "select_account":
                         prompt = Prompt.SELECT_ACCOUNT;

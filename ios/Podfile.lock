@@ -1,7 +1,7 @@
 PODS:
-  - Capacitor (7.0.1):
-    - CapacitorCordova
-  - CapacitorCordova (7.0.1)
+  - Capacitor (9.1.1)
+  - CapacitorCordova (9.1.1):
+    - Capacitor (= 9.1.1)
   - MSAL (1.7.0):
     - MSAL/app-lib (= 1.7.0)
   - MSAL/app-lib (1.7.0)
@@ -22,10 +22,10 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@capacitor/ios"
 
 SPEC CHECKSUMS:
-  Capacitor: 23fff43571a4d1e3ee7d67b5a3588c6e757c2913
-  CapacitorCordova: 63d476958d5022d76f197031e8b7ea3519988c64
+  Capacitor: 34d1836085d41b5f632cdff7ce80609247686780
+  CapacitorCordova: 3a3fffb48d9d1ac4f87ac5c87a8eb5b8b32ac4e6
   MSAL: 088bc688c1ce1a62f0d9c13905ddb31f8f1ac700
 
-PODFILE CHECKSUM: 4d5ef135faa86f1882635355ccf295e635a7cdd2
+PODFILE CHECKSUM: 11db5b396c9df041b4b4566447000dfb4897a299
 
-COCOAPODS: 1.11.3
+COCOAPODS: 1.17.0
